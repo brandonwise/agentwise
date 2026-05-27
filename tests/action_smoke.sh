@@ -10,6 +10,10 @@ export RUNNER_TEMP="$tmpdir/runner temp"
 mkdir -p "$RUNNER_TEMP"
 export GITHUB_PATH="$tmpdir/github-path"
 : > "$GITHUB_PATH"
+export GITHUB_OUTPUT="$tmpdir/github-output"
+: > "$GITHUB_OUTPUT"
+export GITHUB_STEP_SUMMARY="$tmpdir/github-step-summary.md"
+: > "$GITHUB_STEP_SUMMARY"
 
 export INPUT_INSTALL_MODE="source"
 export INPUT_VERSION="latest"
@@ -41,6 +45,29 @@ export INPUT_SUPPLY_CHAIN="false"
 
 bash "$repo_root/scripts/action-scan.sh"
 
-python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); assert data["servers_scanned"] == 1, data; assert data["score"] > 50, data' "$report_path"
+python3 -c '
+import json, pathlib, sys
+data = json.load(open(sys.argv[1]))
+assert data["servers_scanned"] == 1, data
+assert data["score"] > 50, data
+outputs = {}
+for line in pathlib.Path(sys.argv[2]).read_text().splitlines():
+    if "=" in line:
+        key, value = line.split("=", 1)
+        outputs[key] = value
+assert outputs["report_format"] == "json", outputs
+assert outputs["report_path"] == sys.argv[1], outputs
+assert outputs["configs_scanned"] == "1", outputs
+assert outputs["servers_scanned"] == "1", outputs
+assert int(outputs["score"]) == data["score"], outputs
+assert int(outputs["findings_total"]) == data["summary"]["total"], outputs
+assert int(outputs["critical_count"]) == data["summary"]["critical"], outputs
+assert int(outputs["high_count"]) == data["summary"]["high"], outputs
+assert int(outputs["medium_count"]) == data["summary"]["medium"], outputs
+assert int(outputs["low_count"]) == data["summary"]["low"], outputs
+summary = pathlib.Path(sys.argv[3]).read_text()
+assert "agentwise summary" in summary.lower(), summary
+assert "Score:" in summary, summary
+' "$report_path" "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
 
 echo "action smoke passed"
