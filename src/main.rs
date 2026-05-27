@@ -47,6 +47,10 @@ enum Commands {
         #[arg(long)]
         output: Option<String>,
 
+        /// Optional JSON summary file path (counts, score, grade, no finding bodies)
+        #[arg(long)]
+        summary_output: Option<String>,
+
         /// Exit with code 1 if findings at this severity or above are found
         #[arg(long, value_parser = ["critical", "high", "medium", "low"])]
         fail_on: Option<String>,
@@ -187,6 +191,7 @@ async fn main() {
             path,
             format,
             output,
+            summary_output,
             fail_on,
             live,
             offline,
@@ -246,6 +251,15 @@ async fn main() {
             }
 
             let rendered_output = report::render(&result, output_format);
+
+            if let Some(summary_path) = summary_output {
+                let summary_output = report::render_summary(&result);
+                if let Err(e) = std::fs::write(&summary_path, summary_output) {
+                    eprintln!("Failed to write summary to {}: {}", summary_path, e);
+                    std::process::exit(1);
+                }
+                eprintln!("Summary written to {}", summary_path);
+            }
 
             if let Some(output_path) = output {
                 if let Err(e) = std::fs::write(&output_path, &rendered_output) {

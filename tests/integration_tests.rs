@@ -56,6 +56,7 @@ fn test_scan_help() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("--format"));
     assert!(stdout.contains("--fail-on"));
+    assert!(stdout.contains("--summary-output"));
 }
 
 // ── Scanning files ──────────────────────────────────────────
@@ -186,6 +187,48 @@ fn test_json_output() {
     let parsed: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert!(parsed["findings"].is_array());
     assert!(parsed["score"].is_number());
+}
+
+#[test]
+fn test_summary_output_writes_json_metadata() {
+    let summary_path = temp_path("summary", "json");
+    let output = agentwise()
+        .args([
+            "scan",
+            "testdata/vulnerable-mcp.json",
+            "--summary-output",
+            summary_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+
+    let raw = fs::read_to_string(&summary_path).unwrap();
+    let parsed: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    assert!(parsed["score"].is_number());
+    assert!(parsed["summary"]["total"].as_u64().unwrap() > 0);
+    assert!(parsed.get("findings").is_none());
+}
+
+#[test]
+fn test_summary_output_persists_when_fail_on_triggers() {
+    let summary_path = temp_path("summary-fail", "json");
+    let output = agentwise()
+        .args([
+            "scan",
+            "testdata/vulnerable-mcp.json",
+            "--summary-output",
+            summary_path.to_str().unwrap(),
+            "--fail-on",
+            "critical",
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+
+    let raw = fs::read_to_string(&summary_path).unwrap();
+    let parsed: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    assert!(parsed["summary"]["critical"].as_u64().unwrap() > 0);
 }
 
 #[test]

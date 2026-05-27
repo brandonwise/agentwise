@@ -38,3 +38,7 @@ pub fn render(result: &ScanResult, format: OutputFormat) -> String {
         OutputFormat::Html => html::render(result),
     }
 }
+
+pub fn render_summary(result: &ScanResult) -> String {
+    json::render_summary(result)
+}

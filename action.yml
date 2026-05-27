@@ -5,6 +5,44 @@ branding:
   icon: 'shield'
   color: 'blue'
 
+outputs:
+  score:
+    description: 'Numeric security score (0-100)'
+    value: ${{ steps.scan.outputs.score }}
+  grade:
+    description: 'Letter grade derived from the score'
+    value: ${{ steps.scan.outputs.grade }}
+  findings_total:
+    description: 'Total findings across all severities'
+    value: ${{ steps.scan.outputs.findings_total }}
+  critical_count:
+    description: 'Critical finding count'
+    value: ${{ steps.scan.outputs.critical_count }}
+  high_count:
+    description: 'High finding count'
+    value: ${{ steps.scan.outputs.high_count }}
+  medium_count:
+    description: 'Medium finding count'
+    value: ${{ steps.scan.outputs.medium_count }}
+  low_count:
+    description: 'Low finding count'
+    value: ${{ steps.scan.outputs.low_count }}
+  configs_scanned:
+    description: 'Configuration files scanned'
+    value: ${{ steps.scan.outputs.configs_scanned }}
+  servers_scanned:
+    description: 'Servers scanned'
+    value: ${{ steps.scan.outputs.servers_scanned }}
+  suppressed_count:
+    description: 'Findings suppressed by baseline rules'
+    value: ${{ steps.scan.outputs.suppressed_count }}
+  report_format:
+    description: 'Requested report format'
+    value: ${{ steps.scan.outputs.report_format }}
+  report_path:
+    description: 'Requested report output path, if one was provided'
+    value: ${{ steps.scan.outputs.report_path }}
+
 inputs:
   path:
     description: 'Path to scan (file or directory)'
@@ -49,7 +87,8 @@ runs:
         INPUT_VERSION: ${{ inputs.version }}
       run: bash "$GITHUB_ACTION_PATH/scripts/action-install.sh"
 
-    - name: Run agentwise scan
+    - id: scan
+      name: Run agentwise scan
       shell: bash
       env:
         INPUT_PATH: ${{ inputs.path }}

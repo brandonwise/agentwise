@@ -263,12 +263,17 @@ $ agentwise scan . --supply-chain
 Use the bundled composite action for release installs, safer argument handling, and source-mode self-tests:
 
 ```yaml
-- uses: brandonwise/agentwise@v1
+- id: agentwise
+  uses: brandonwise/agentwise@v1
   with:
     path: ./Agent Configs/.mcp.json
     format: sarif
     output: ./reports/agentwise.sarif
     fail-on: high
+
+- run: |
+    echo "Score: ${{ steps.agentwise.outputs.score }} (${{ steps.agentwise.outputs.grade }})"
+    echo "Critical findings: ${{ steps.agentwise.outputs.critical_count }}"
 
 - uses: github/codeql-action/upload-sarif@v3
   with:
@@ -279,6 +284,7 @@ Notes:
 - Paths and output files with spaces are supported.
 - `install-mode: source` builds the checked-out action source instead of downloading a release. Useful for testing action changes in pull requests.
 - The `--fail-on` threshold still gates the job when findings meet or exceed the selected severity.
+- The action emits structured outputs for `score`, `grade`, severity counts, scan counts, and requested report path/format, and it writes a Markdown job summary to the workflow run.
 
 If you prefer the manual path, this still works:
 
@@ -299,6 +305,7 @@ If you prefer the manual path, this still works:
 ```bash
 agentwise scan .                                        # Colorized terminal output (default)
 agentwise scan . --format json                          # JSON for scripting and pipelines
+agentwise scan . --summary-output scan-summary.json     # JSON summary sidecar without full finding bodies
 agentwise scan . --format sarif                         # SARIF for GitHub Code Scanning
 agentwise scan . --format html --output report.html     # Dark-themed HTML report
 agentwise scan . --format markdown                      # Markdown for PRs/Notion/Confluence
