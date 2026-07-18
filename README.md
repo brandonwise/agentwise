@@ -107,7 +107,7 @@ Full methodology, source attribution, and raw output are in [`research/FINDINGS.
 ## Trust signals
 
 - **4.0 MB** release binary
-- **255/255 tests passing**
+- **267/267 tests passing**
 - **0 clippy warnings** with `-D warnings`
 - **0 known Rust dependency vulnerabilities** (`cargo audit`)
 
@@ -171,6 +171,9 @@ agentwise scan . --supply-chain
 
 # Fail CI on high+ severity findings
 agentwise scan . --fail-on high
+
+# Produce a Markdown report with remediation priorities
+agentwise scan . --format markdown --output agentwise-report.md
 ```
 
 ### Supported Configs
@@ -184,6 +187,8 @@ agentwise auto-detects and scans:
 - `mcp.json` — Generic MCP configs
 - Any JSON file with `mcpServers` or `context_servers` passed as argument
 - Any Codex `config.toml` with `[mcp_servers.<name>]` tables passed as argument
+
+Reports also include a remediation priority section. It groups findings into fix-now, schedule-next, and monitor lanes so product and security owners can decide what to clean up first without sorting raw findings by hand.
 
 ## Threat coverage
 
