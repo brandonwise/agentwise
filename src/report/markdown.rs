@@ -1,3 +1,4 @@
+use crate::report::remediation;
 use crate::rules::{Finding, Severity};
 use crate::scanner::ScanResult;
 
@@ -73,6 +74,8 @@ pub fn render(result: &ScanResult) -> String {
         escape_table_cell(&total.to_string())
     ));
 
+    out.push_str(&render_remediation_priority(result));
+
     out.push_str("## Findings\n\n");
 
     if result.findings.is_empty() {
@@ -98,6 +101,39 @@ pub fn render(result: &ScanResult) -> String {
         env!("CARGO_PKG_VERSION")
     ));
 
+    out
+}
+
+fn render_remediation_priority(result: &ScanResult) -> String {
+    let plan = remediation::build(&result.findings);
+    let mut out = String::new();
+
+    out.push_str("## Remediation priority\n\n");
+    out.push_str("| Lane | Findings |\n");
+    out.push_str("|------|----------|\n");
+    out.push_str(&format!("| Fix now | {} |\n", plan.fix_now));
+    out.push_str(&format!("| Schedule next | {} |\n", plan.schedule_next));
+    out.push_str(&format!("| Monitor | {} |\n\n", plan.monitor));
+
+    if plan.top_actions.is_empty() {
+        out.push_str("No remediation action needed.\n\n");
+        return out;
+    }
+
+    out.push_str("| Priority | Rule | Action | Affected |\n");
+    out.push_str("|----------|------|--------|----------|\n");
+
+    for action in &plan.top_actions {
+        out.push_str(&format!(
+            "| {} | {} | {} | {} |\n",
+            escape_table_cell(remediation::lane_label(action.lane)),
+            escape_table_cell(&action.rule_id),
+            escape_table_cell(&format!("{}: {}", action.title, action.fix)),
+            escape_table_cell(&format!("{} affected", action.affected))
+        ));
+    }
+
+    out.push('\n');
     out
 }
 
@@ -187,6 +223,7 @@ mod tests {
         let output = render(&result);
 
         assert!(output.contains("## Findings"));
+        assert!(output.contains("## Remediation priority"));
         assert!(output.contains("### ✖ CRITICAL:"));
         assert!(output.contains("- **Rule:**"));
         assert!(output.contains("- **Fix:**"));

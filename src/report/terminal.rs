@@ -1,4 +1,5 @@
 use crate::discover::DiscoveredConfig;
+use crate::report::remediation;
 use crate::rules::{Finding, Severity};
 use crate::scanner::{OsvStats, ScanResult};
 use owo_colors::OwoColorize;
@@ -21,6 +22,10 @@ pub fn render(result: &ScanResult) -> String {
     } else {
         // Findings summary bar
         out.push_str(&render_severity_summary(result));
+        out.push('\n');
+
+        // Remediation priority summary
+        out.push_str(&render_remediation_priority(result));
         out.push('\n');
 
         // Individual findings
@@ -129,6 +134,36 @@ fn render_clean() -> String {
         "└──────────────────────────────────────────────────────────────┘".green()
     );
     format!("{}\n{}\n{}\n", top, mid, bot)
+}
+
+fn render_remediation_priority(result: &ScanResult) -> String {
+    let plan = remediation::build(&result.findings);
+    let mut out = String::new();
+
+    out.push_str(&format!("  {}\n", "Remediation priority".bold()));
+    out.push_str(&format!(
+        "  {} {} fix now  {} {} schedule next  {} {} monitor\n",
+        "■".red().bold(),
+        plan.fix_now,
+        "■".yellow().bold(),
+        plan.schedule_next,
+        "■".dimmed(),
+        plan.monitor
+    ));
+
+    for (index, action) in plan.top_actions.iter().take(3).enumerate() {
+        out.push_str(&format!(
+            "  {}. {} {} {} ({} affected)\n",
+            index + 1,
+            remediation::lane_label(action.lane).bold(),
+            action.rule_id.dimmed(),
+            action.title,
+            action.affected
+        ));
+        out.push_str(&format!("     {} {}\n", "Fix:".green().bold(), action.fix));
+    }
+
+    out
 }
 
 fn render_severity_summary(result: &ScanResult) -> String {
@@ -486,6 +521,7 @@ mod tests {
         };
         let output = render(&result);
         assert!(output.contains("CRITICAL"));
+        assert!(output.contains("Remediation priority"));
         assert!(output.contains("Test finding"));
         assert!(output.contains("Test fix"));
     }

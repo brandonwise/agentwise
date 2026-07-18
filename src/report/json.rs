@@ -1,3 +1,4 @@
+use crate::report::remediation::{self, RemediationPlan};
 use crate::scanner::ScanResult;
 use serde::Serialize;
 
@@ -12,6 +13,7 @@ struct JsonReport<'a> {
     suppressed_count: usize,
     findings: &'a [crate::rules::Finding],
     summary: Summary,
+    remediation_plan: RemediationPlan,
 }
 
 #[derive(Serialize)]
@@ -49,6 +51,7 @@ pub fn render(result: &ScanResult) -> String {
             .count(),
         total: result.findings.len(),
     };
+    let remediation_plan = remediation::build(&result.findings);
 
     let report = JsonReport {
         version: env!("CARGO_PKG_VERSION"),
@@ -60,6 +63,7 @@ pub fn render(result: &ScanResult) -> String {
         suppressed_count: result.suppressed_count,
         findings: &result.findings,
         summary,
+        remediation_plan,
     };
 
     serde_json::to_string_pretty(&report).unwrap()
@@ -98,6 +102,11 @@ mod tests {
         assert_eq!(parsed["score"], 80);
         assert_eq!(parsed["suppressed_count"], 0);
         assert_eq!(parsed["summary"]["critical"], 1);
+        assert_eq!(parsed["remediation_plan"]["fix_now"], 1);
+        assert_eq!(
+            parsed["remediation_plan"]["top_actions"][0]["lane"],
+            "fix_now"
+        );
         assert_eq!(parsed["findings"].as_array().unwrap().len(), 1);
     }
 

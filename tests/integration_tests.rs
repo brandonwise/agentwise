@@ -186,6 +186,42 @@ fn test_json_output() {
     let parsed: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert!(parsed["findings"].is_array());
     assert!(parsed["score"].is_number());
+    assert!(parsed["remediation_plan"].is_object());
+    assert!(parsed["remediation_plan"]["fix_now"].as_u64().unwrap() > 0);
+    assert!(parsed["remediation_plan"]["top_actions"].is_array());
+}
+
+#[test]
+fn test_markdown_output_includes_remediation_priority() {
+    let output = agentwise()
+        .args([
+            "scan",
+            "testdata/vulnerable-mcp.json",
+            "--format",
+            "markdown",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("## Remediation priority"));
+    assert!(stdout.contains("| Fix now |"));
+    assert!(stdout.contains("| Priority | Rule | Action | Affected |"));
+}
+
+#[test]
+fn test_html_output_includes_remediation_priority() {
+    let output = agentwise()
+        .args(["scan", "testdata/vulnerable-mcp.json", "--format", "html"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Remediation priority"));
+    assert!(stdout.contains("priority-lane"));
+    assert!(stdout.contains("action-row"));
 }
 
 #[test]
