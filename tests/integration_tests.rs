@@ -517,6 +517,43 @@ fn test_detects_network_access() {
 }
 
 #[test]
+fn test_detects_docker_host_control() {
+    let output = agentwise()
+        .args([
+            "scan",
+            "testdata/docker-host-control.json",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let findings = parsed["findings"].as_array().unwrap();
+
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"] == "AW-013"
+                && f["severity"] == "Critical"
+                && f["title"] == "Docker socket exposed to agent"
+        }),
+        "Expected AW-013 critical Docker socket finding, got: {}",
+        stdout
+    );
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"] == "AW-013"
+                && f["severity"] == "High"
+                && f["title"] == "Privileged Docker host controls enabled"
+        }),
+        "Expected AW-013 high privileged Docker finding, got: {}",
+        stdout
+    );
+}
+
+#[test]
 fn test_detects_cve_in_claude_desktop() {
     let output = agentwise()
         .args(["scan", "testdata/claude-desktop.json", "--format", "json"])

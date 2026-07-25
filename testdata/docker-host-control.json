@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "docker-admin": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-v",
+        "/var/run/docker.sock:/var/run/docker.sock",
+        "example/docker-mcp"
+      ],
+      "allowedTools": ["container_list"]
+    },
+    "privileged-builder": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--privileged",
+        "--network=host",
+        "-v",
+        "/:/host",
+        "example/builder-mcp"
+      ],
+      "allowedTools": ["build_image"]
+    }
+  }
+}

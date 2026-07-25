@@ -256,7 +256,10 @@ mod tests {
     use super::*;
     use crate::rules::Severity;
     use chrono::Duration;
+    use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
     fn finding(rule_id: &str, server_name: &str) -> Finding {
         Finding {
@@ -278,7 +281,13 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("agentwise-baseline-test-{}", nanos));
+        let unique = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "agentwise-baseline-test-{}-{}-{}",
+            std::process::id(),
+            nanos,
+            unique
+        ));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
