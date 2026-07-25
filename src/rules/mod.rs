@@ -10,6 +10,7 @@ pub mod transport;
 pub mod write_tools;
 
 pub mod deps;
+pub mod docker;
 pub mod supply_chain;
 
 use crate::config::McpServer;
@@ -95,6 +96,7 @@ pub fn all_rules() -> Vec<Box<dyn Rule>> {
         Box::new(write_tools::WriteToolsRule),
         Box::new(network::NetworkRule),
         Box::new(injection::InjectionRule::new()),
+        Box::new(docker::DockerRule),
     ]
 }
 
@@ -121,7 +123,7 @@ mod tests {
     #[test]
     fn test_all_rules_count() {
         let rules = all_rules();
-        assert_eq!(rules.len(), 10);
+        assert_eq!(rules.len(), 11);
     }
 
     #[test]
